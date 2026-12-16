@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=temp-dashboard
-Comment=Thermal + health dashboard — why is my device hot, loud, or slow?
-Exec=temp-dashboard
-Icon=temp-dashboard
-Terminal=false
-Categories=Utility;System;Monitor;
