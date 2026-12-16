@@ -25,12 +25,24 @@ except ImportError:
     def chunk(tag, data):
         c = struct.pack(">I", len(data)) + tag + data
         return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-    raw = b"".join(b"\x00" + bytes(LIME) * SIZE for _ in range(SIZE))
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 2, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(raw))
-           + chunk(b"IEND", b""))
+    def make_png(size):
+        # RGBA (color type 6): Tauri's generate_context! rejects RGB icons
+        # at compile time ("icon ... is not RGBA").
+        raw = b"".join(b"\x00" + bytes(LIME + (255,)) * size for _ in range(size))
+        return (b"\x89PNG\r\n\x1a\n"
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw))
+                + chunk(b"IEND", b""))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    open(OUT, "wb").write(png)
+    open(OUT, "wb").write(make_png(SIZE))
+    # Tauri validates every icon in tauri.conf.json at compile time, so
+    # icon.ico must exist even without Pillow. An ICO can embed a PNG:
+    # header (reserved, type=1, count=1) + one 16-byte entry + PNG data.
+    # Entry width/height bytes are 0 for 256.
+    png256 = make_png(256)
+    ico = (struct.pack("<HHH", 0, 1, 1)
+           + struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png256), 22)
+           + png256)
+    open(OUT.replace("icon.png", "icon.ico"), "wb").write(ico)
 
 print("wrote", os.path.normpath(OUT))
