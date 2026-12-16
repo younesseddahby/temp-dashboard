@@ -1,0 +1,8 @@
+[package]
+name = "thermal-spike-linux"
+version = "0.1.0"
+edition = "2021"
+
+# Phase 0 spike: zero external crates on purpose.
+# No downloads, builds anywhere in seconds, easy to audit.
+[dependencies]

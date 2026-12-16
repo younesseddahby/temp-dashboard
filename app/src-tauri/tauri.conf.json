@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "height": 800,
+        "minHeight": 560,
+        "minWidth": 760,
+        "title": "temp-dashboard",
+        "width": 1120
+      }
+    ],
+    "withGlobalTauri": true
+  },
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "targets": [
+      "appimage",
+      "deb",
+      "nsis",
+      "dmg"
+    ],
+    "category": "Utility",
+    "shortDescription": "Thermal + health dashboard for any laptop or desktop",
+    "longDescription": "temp-dashboard answers \"why is my device hot, loud, or slow?\" in plain words. Live CPU/GPU/fan/storage/RAM/battery sensors, verdicts, alerts, tray temperature and a guided Used-Laptop Check. Read-only, offline, no account."
+  },
+  "identifier": "dev.eddahby.tempdashboard",
+  "productName": "temp-dashboard",
+  "version": "0.2.0"
+}

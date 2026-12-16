@@ -1,0 +1,8 @@
+target/
+bin/
+obj/
+*.user
+app/src-tauri/icons/*.png
+app/src-tauri/icons/*.ico
+app/src-tauri/gen/
+app/src-tauri/binaries/

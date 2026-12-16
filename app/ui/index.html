@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>temp-dashboard</title>
+<style>
+  :root{
+    --bg:#0a0a0a; --panel:#141414; --panel2:#1b1b1b; --line:#262626;
+    --ink:#f5f3ec; --muted:#9a968c; --lime:#c8f31d; --amber:#ffb224; --red:#ff5a3c;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:ui-sans-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:18px 22px 6px;flex-wrap:wrap}
+  .logo{width:34px;height:34px;border-radius:10px;background:var(--lime);color:#0a0a0a;
+    display:grid;place-items:center;font-weight:900;font-size:19px}
+  h1{font-size:20px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:13px}
+  .spacer{flex:1}
+  .pill{border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+  .pill:hover{border-color:#3a3a3a}
+  main{padding:14px 22px 26px;display:grid;gap:14px;max-width:1180px;margin:0 auto}
+  #verdict{border:1px solid var(--line);border-left:5px solid var(--lime);
+    background:var(--panel);border-radius:var(--radius);padding:16px 18px}
+  #verdict.warn{border-left-color:var(--amber)}
+  #verdict.danger{border-left-color:var(--red)}
+  #verdict.info{border-left-color:#5aa9ff}
+  #verdict h2{margin:0 0 4px;font-size:18px}
+  #verdict p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+  #alert{display:none;border:1px solid var(--red);color:#ffd9d2;background:#2a130e;
+    border-radius:var(--radius);padding:12px 16px;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px}
+  .card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  .card .value{font-size:32px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px}
+  .card .value small{font-size:15px;color:var(--muted);font-weight:600}
+  .card .note{color:var(--muted);font-size:12.5px;line-height:1.45}
+  .card.missing{opacity:.55}
+  .bar{height:6px;border-radius:99px;background:var(--panel2);margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:var(--lime);transition:width .6s}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .panel h3{margin:0 0 4px;font-size:15px}
+  .panel p{color:var(--muted);font-size:13.5px;line-height:1.55;margin:4px 0 10px}
+  canvas{width:100%;height:150px;display:block}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  button.primary{background:var(--lime);color:#0a0a0a;border:0;border-radius:999px;
+    padding:10px 18px;font-weight:800;cursor:pointer;font-size:14px}
+  button.primary:disabled{opacity:.45;cursor:default}
+  select,input[type=number]{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;font-size:13.5px}
+  #checkProgress{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;display:none;margin:12px 0}
+  #checkProgress i{display:block;height:100%;width:0;background:var(--amber);transition:width 1s linear}
+  #report{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  #report .score{font-size:44px;font-weight:900;letter-spacing:-.03em}
+  #report ul{color:var(--muted);font-size:13.5px;line-height:1.6;padding-left:18px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:0 22px 22px}
+  #demoTag{display:none;background:var(--amber);color:#0a0a0a;font-weight:800;
+    border-radius:999px;padding:4px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">°</div>
+  <div>
+    <h1>temp-dashboard</h1>
+    <div class="sub" id="deviceLine">Reading sensors…</div>
+  </div>
+  <span id="demoTag">DEMO DATA</span>
+  <div class="spacer"></div>
+  <label class="sub">Alert above <input type="number" id="alertAt" value="90" min="50" max="110" style="width:64px"> °C</label>
+  <button class="pill" id="unitBtn">°C / °F</button>
+</header>
+
+<main>
+  <div id="alert"></div>
+  <section id="verdict"><h2>…</h2><p>Waiting for the first sensor snapshot.</p></section>
+  <section class="grid" id="cards"></section>
+
+  <section class="panel">
+    <h3>CPU temperature — live</h3>
+    <p>Last minutes, one sample per second. Gaps mean the sensor was not exposed.</p>
+    <canvas id="graph" width="1080" height="300"></canvas>
+  </section>
+
+  <section class="panel">
+    <h3>Used-Laptop Check</h3>
+    <p>Guided test for buying or selling a used laptop: idle → CPU load → cool-down.
+       It records peak temperature, fan response, battery health and storage heat,
+       then scores the machine. Keep it plugged in, close heavy apps first.</p>
+    <div class="row">
+      <select id="checkMode">
+        <option value="30">Quick check · 30s</option>
+        <option value="150" selected>Full check · 2.5 min</option>
+      </select>
+      <button class="primary" id="checkBtn">Start check</button>
+      <span class="sub" id="checkPhase"></span>
+    </div>
+    <div id="checkProgress"><i></i></div>
+    <div id="report"></div>
+  </section>
+</main>
+<footer>Read-only monitoring · offline · no account · only real sensors, missing ones are shown as missing</footer>
+
+<script>
+const invoke = window.__TAURI__?.core?.invoke;
+const $ = (id) => document.getElementById(id);
+let unitF = localStorage.getItem('unitF') === '1';
+let latest = null, series = [], hotStreak = 0;
+let check = null; // {samples, phaseEnds, workers, total, started}
+
+const fmtTemp = (c) => c == null ? '—' : (unitF ? Math.round(c * 9/5 + 32) : Math.round(c));
+const unit = () => unitF ? '°F' : '°C';
+const tempColor = (c) => c == null ? 'var(--muted)' : c >= 90 ? 'var(--red)' : c >= 80 ? 'var(--amber)' : 'var(--lime)';
+
+function card(label, value, note, pct, color, missing) {
+  return `<div class="card${missing ? ' missing' : ''}">
+    <div class="label">${label}</div>
+    <div class="value">${value}</div>
+    <div class="note">${note}</div>
+    ${pct == null ? '' : `<div class="bar"><i style="width:${Math.min(100, Math.max(0, pct))}%;background:${color}"></i></div>`}
+  </div>`;
+}
+
+function render(state) {
+  const s = state.snapshot; latest = s; series = state.cpu_series || series;
+  const missing = new Set(s.missing || []);
+  $('deviceLine').textContent =
+    `${s.device.model || 'This device'} · ${s.device.os}${s.device.is_laptop ? ' · laptop' : ''}`;
+  const v = (state.verdicts || [])[0];
+  if (v) {
+    $('verdict').className = v.level;
+    $('verdict').innerHTML = `<h2>${v.title}</h2><p>${v.detail}</p>` +
+      (state.verdicts.slice(1).map(x => `<p style="margin-top:6px"><b style="color:var(--ink)">${x.title}.</b> ${x.detail}</p>`).join(''));
+  }
+  const fan = s.fans.length ? Math.max(...s.fans.map(f => f.rpm)) : null;
+  const storage = s.storage.length ? Math.max(...s.storage.map(x => x.temp_c)) : null;
+  $('cards').innerHTML = [
+    card('CPU temp', `${fmtTemp(s.cpu.temp_c)}<small> ${unit()}</small>`,
+      missing.has('cpu_temp') ? 'Not exposed by this device/OS' : `Load ${s.cpu.load_pct?.toFixed(0) ?? '—'}%`,
+      s.cpu.temp_c, tempColor(s.cpu.temp_c), missing.has('cpu_temp')),
+    card('GPU temp', `${fmtTemp(s.gpu.temp_c)}<small> ${unit()}</small>`,
+      s.gpu.name || 'Not exposed', s.gpu.temp_c, tempColor(s.gpu.temp_c), missing.has('gpu_temp')),
+    card('Fan', fan == null ? '—' : `${fan}<small> RPM</small>`,
+      s.fans.map(f => f.label).join(', ') || 'Not exposed',
+      fan == null ? null : fan / 60, 'var(--amber)', missing.has('fan_rpm')),
+    card('Storage', `${fmtTemp(storage)}<small> ${unit()}</small>`,
+      s.storage.map(x => x.label).join(', ') || 'Not exposed',
+      storage, tempColor(storage), missing.has('storage_temp')),
+    card('RAM', s.ram.used_gb == null ? '—' : `${s.ram.used_gb.toFixed(1)}<small> / ${s.ram.total_gb?.toFixed(0)} GB</small>`,
+      'Used / total',
+      s.ram.used_gb && s.ram.total_gb ? s.ram.used_gb / s.ram.total_gb * 100 : null, '#5aa9ff', false),
+    card('Battery health', s.battery.health_pct == null ? '—' : `${Math.round(s.battery.health_pct)}<small> %</small>`,
+      s.battery.health_pct == null ? 'Not exposed' :
+        `Charge ${s.battery.charge_pct?.toFixed(0) ?? '—'}% · ${s.battery.cycles ?? '—'} cycles · ${s.battery.watts?.toFixed(1) ?? '—'}W`,
+      s.battery.health_pct, s.battery.health_pct >= 80 ? 'var(--lime)' : 'var(--amber)',
+      missing.has('battery_health')),
+  ].join('');
+  drawGraph();
+  // alert: sustained above threshold
+  const limit = Number($('alertAt').value) || 90;
+  hotStreak = (s.cpu.temp_c != null && s.cpu.temp_c >= limit) ? hotStreak + 1 : 0;
+  if (hotStreak >= 5) {
+    $('alert').style.display = 'block';
+    $('alert').textContent = `⚠ CPU has been at or above ${limit}°C for ${hotStreak} seconds (now ${Math.round(s.cpu.temp_c)}°C).`;
+  } else $('alert').style.display = 'none';
+  if (invoke && s.cpu.temp_c != null) invoke('set_tray_temp', { tempC: s.cpu.temp_c }).catch(() => {});
+  if (check) check.samples.push(s);
+}
+
+function drawGraph() {
+  const c = $('graph'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, pad = 34;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#262626'; ctx.fillStyle = '#9a968c'; ctx.font = '22px system-ui';
+  for (const t of [40, 60, 80, 100]) {
+    const y = H - pad - (t / 110) * (H - pad * 2);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - 8, y); ctx.stroke();
+    ctx.fillText(t + '°', 2, y + 7);
+  }
+  const data = series.slice(-300);
+  if (data.length < 2) return;
+  ctx.strokeStyle = '#c8f31d'; ctx.lineWidth = 3; ctx.beginPath();
+  let started = false;
+  data.forEach((t, i) => {
+    if (t == null) { started = false; return; }
+    const x = pad + (i / 299) * (W - pad - 12);
+    const y = H - pad - (t / 110) * (H - pad * 2);
+    started ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    started = true;
+  });
+  ctx.stroke();
+}
+
+// ---- demo mode (browser preview, clearly labelled) ----
+let demoT = 0;
+function demoState() {
+  demoT += 1;
+  const cpu = 62 + Math.sin(demoT / 9) * 14 + Math.random() * 3;
+  const snap = {
+    timestamp: Date.now() / 1000,
+    device: { model: 'Demo laptop', os: 'demo', is_laptop: true },
+    cpu: { temp_c: cpu, load_pct: 35 + Math.sin(demoT / 7) * 25 },
+    gpu: { name: 'amdgpu', temp_c: cpu - 9 },
+    fans: [{ label: 'fan1', rpm: Math.round(2200 + (cpu - 50) * 45) }],
+    storage: [{ label: 'Composite', temp_c: 43 }],
+    ram: { used_gb: 7.8, total_gb: 16 },
+    battery: { charge_pct: 81, health_pct: 77, cycles: 412, watts: 18.5 },
+    missing: [],
+  };
+  series.push(cpu); if (series.length > 1800) series.shift();
+  return { snapshot: snap, cpu_series: series, verdicts: [{
+    level: cpu >= 80 ? 'warn' : 'ok',
+    title: cpu >= 80 ? 'CPU running warm' : 'Thermals look healthy',
+    detail: 'Demo verdict — real diagnosis runs in the app from your actual sensors.',
+  }]};
+}
+
+async function poll() {
+  try {
+    render(invoke ? await invoke('get_state') : demoState());
+  } catch (e) {
+    $('deviceLine').textContent = 'Sensor read failed: ' + e;
+  }
+}
+if (!invoke) $('demoTag').style.display = 'inline-block';
+poll(); setInterval(poll, 1000);
+$('unitBtn').onclick = () => { unitF = !unitF; localStorage.setItem('unitF', unitF ? '1' : '0'); poll(); };
+
+// ---- Used-Laptop Check ----
+function spawnLoad() {
+  const workers = [];
+  const code = 'onmessage=()=>{const end=Date.now()+120000;let x=0;while(Date.now()<end){x+=Math.sqrt(x+1)}postMessage(x)}';
+  const n = Math.min(8, navigator.hardwareConcurrency || 4);
+  for (let i = 0; i < n; i++) {
+    const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    w.postMessage('go'); workers.push(w);
+  }
+  return workers;
+}
+
+$('checkBtn').onclick = async () => {
+  if (check) return;
+  const total = Number($('checkMode').value);
+  const idle = Math.round(total * 0.2), load = Math.round(total * 0.6), cool = total - idle - load;
+  check = { samples: [], workers: [] };
+  $('checkBtn').disabled = true;
+  $('report').style.display = 'none';
+  $('checkProgress').style.display = 'block';
+  const bar = $('checkProgress').firstElementChild;
+  const phase = async (name, secs, fn) => {
+    $('checkPhase').textContent = name;
+    fn && fn();
+    for (let i = 0; i < secs; i++) {
+      bar.style.width = ((check.samples.length) / total * 100) + '%';
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  };
+  await phase(`Idle — leave it alone (${idle}s)`, idle);
+  await phase(`Load — CPU stress running (${load}s)`, load, () => check.workers = spawnLoad());
+  check.workers.forEach(w => w.terminate());
+  await phase(`Cool-down — watching fan response (${cool}s)`, cool);
+  bar.style.width = '100%';
+  $('checkPhase').textContent = 'Scoring…';
+  let report;
+  if (invoke) report = await invoke('score_check', { samples: check.samples });
+  else report = demoScore(check.samples);
+  showReport(report);
+  check = null;
+  $('checkBtn').disabled = false;
+  $('checkPhase').textContent = '';
+};
+
+function demoScore(samples) {
+  const max = Math.max(...samples.map(s => s.cpu.temp_c ?? 0));
+  const health = samples.at(-1)?.battery.health_pct ?? null;
+  let score = 100 - (max >= 92 ? 20 : max >= 85 ? 8 : 0) - (health != null && health < 80 ? 12 : 0);
+  return { score, grade: score >= 85 ? 'Cool & healthy' : score >= 65 ? 'Normal wear' : 'Runs hot / worn — negotiate',
+    max_cpu_temp_c: max, battery_health_pct: health,
+    notes: [`CPU peaked at ${Math.round(max)}°C (demo).`, `Battery health ${health}% (demo).`] };
+}
+
+function showReport(r) {
+  const el = $('report');
+  el.style.display = 'block';
+  el.innerHTML = `<div class="score">${r.score}<small style="font-size:18px;color:var(--muted)"> / 100</small></div>
+    <div style="font-weight:800;font-size:17px">${r.grade}</div>
+    <ul>${r.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+    <button class="pill" id="dlReport">Download report (HTML)</button>`;
+  $('dlReport').onclick = () => {
+    const html = `<!doctype html><title>Used-Laptop Check — temp-dashboard</title>
+      <body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 20px">
+      <h1>Used-Laptop Check</h1><p>${latest?.device.model || 'Device'} · ${new Date().toLocaleString()}</p>
+      <h2>${r.score}/100 — ${r.grade}</h2><ul>${r.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+      <p>Generated by temp-dashboard. Read-only sensor test, no data left the device.</p></body>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'used-laptop-check.html'; a.click();
+  };
+}
+</script>
+</body>
+</html>
