@@ -1,0 +1,5 @@
+git clone https://github.com/younesseddahby/temp-dashboard.git
+cd temp-dashboard
+mkdir -p .github/workflows
+# copy spike.yml and release.yml from the zip I sent into .github/workflows/
+git add .github && git commit -m "CI + release workflows" && git push
