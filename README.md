@@ -50,7 +50,7 @@ needs real hardware.
 1. **Phase 0** — sensor spike, both OSes print the common model. ✅
 2. **Phase 1** — dashboard MVP: cards, graph, verdict, tray, alerts. ✅ code complete, awaiting real-hardware run
 3. **Phase 2** — Used-Laptop Check: guided test, score, report export. ✅ code complete
-4. **Phase 3** — packaged releases + macOS limited mode + DHB-OS
-   inclusion plan. ✅ code complete: tag `v0.2.0` builds AppImage/.deb,
+4. **Phase 3** — packaged releases + macOS limited mode.
+   ✅ code complete: tag `v0.2.0` builds AppImage/.deb,
    Windows NSIS and macOS .dmg into a **draft** release for review.
    Fan control deliberately excluded (per-device, can damage hardware).
